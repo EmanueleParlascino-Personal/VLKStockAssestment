@@ -1,0 +1,43 @@
+@page "/"
+@using Microsoft.AspNetCore.Components.Web
+@using VLKStockAssessment.Client.Models
+@rendermode InteractiveWebAssembly
+@inject HttpClient Http
+
+<h3>Purchase Apple Stock</h3>
+
+@if (account != null)
+{
+    <p>Cash Balance: @account.CashBalance.ToString("C")</p>
+    <p>Apple Shares: @account.AppleSharesOwned</p>
+}
+
+<div class="form-group">
+    <label>Shares to buy:</label>
+    <input type="number" @bind="sharesToBuy" class="form-control" />
+    <p>Total Cost: @(sharesToBuy * 200) </p> </div>
+
+<button class="btn btn-primary" @onclick="ExecuteOrder">Execute Buy Order</button>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert alert-info">@message</div> }
+
+@code {
+    private int sharesToBuy;
+    private string message;
+    private AccountSummary account; 
+
+    protected override async Task OnInitializedAsync() => 
+        account = await Http.GetFromJsonAsync<AccountSummary>("api/stock/summary");
+
+    private async Task ExecuteOrder() {
+        var response = await Http.PostAsJsonAsync("api/stock/buy", sharesToBuy);
+        if (response.IsSuccessStatusCode) {
+            account = await response.Content.ReadFromJsonAsync<AccountSummary>();
+            message = "Order successfully executed!"; 
+        } else {
+            message = "Error: Insufficient funds or invalid input."; 
+        }
+    }
+}
